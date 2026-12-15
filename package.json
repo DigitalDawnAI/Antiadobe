@@ -1,0 +1,19 @@
+{
+  "name": "talk-to-me",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Personal read-aloud web app: paste text or upload .txt/.docx, listen with self-hosted Kokoro TTS.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.13",
+    "hono": "^5.0.3"
+  }
+}

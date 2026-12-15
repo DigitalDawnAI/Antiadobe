@@ -1,6 +1,6 @@
 # Talk to Me: v1 Spec
 
-**Status:** Draft · **Owner:** single user · **Target device:** iPhone (Safari, installed to Home Screen)
+**Status:** Decisions made; M0 test built · **Owner:** single user · **Target device:** iPhone (Safari, installed to Home Screen)
 
 ## 1. Problem
 
@@ -8,11 +8,11 @@ I spend 3–5 hours a day driving. I listen to interviews and articles, but many
 
 ## 2. Goal
 
-A personal web app where I paste text or upload `.txt`/`.docx` files, build a queue, and press **Play** or **Play All** to have it read to me in a natural voice. It has to keep playing with the screen locked, respond to car and lock-screen controls, and work through cellular dead zones.
+A personal web app where I paste text or upload `.txt`/`.docx` files, build a queue, and press **Play** or **Play All** to have it read to me in a natural voice. It has to keep playing with the screen locked and work through cellular dead zones. All control happens on the phone.
 
 ### Principles
 - **No third-party subscription.** Speech comes from [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open-weight, Apache-2.0 model that I host myself. No per-character fees and no vendor paywall.
-- **Prepare before driving, glance-free while driving.** All setup happens parked. While driving, the only interaction is play/pause/skip from the wheel or lock screen.
+- **Prepare before driving, glance-free while driving.** All setup happens parked. While driving, the only interaction is play/pause/skip on the phone: in the app or on the lock screen.
 - **The phone holds my library; the server only converts.** Text and audio live on the iPhone. The server turns text into audio and keeps nothing.
 
 ## 3. Scope
@@ -23,7 +23,7 @@ A personal web app where I paste text or upload `.txt`/`.docx` files, build a qu
 - A queue: reorder, rename, delete, mark played/unplayed
 - Speech generation with Kokoro, cached on the device for offline playback
 - **Play** (one item) and **Play All** (the queue in order)
-- Lock-screen, Control Center, CarPlay and Bluetooth controls
+- In-app and lock-screen controls (play/pause, skip back 15 s, skip forward 30 s)
 - Resume where I left off in each item
 - Playback speed control
 - Voice choice (English Kokoro voices)
@@ -33,6 +33,7 @@ A personal web app where I paste text or upload `.txt`/`.docx` files, build a qu
 ### Out of scope (v1)
 - Accounts, multiple users, syncing across devices
 - Android and desktop-specific work (desktop browsers will likely work but aren't tested)
+- Steering-wheel, CarPlay or Bluetooth button mapping. Car buttons may still do something by default, but nothing is designed or tested for them.
 - `.doc`, PDF, EPUB, HTML, or importing from a URL
 - Highlighting words as they're read
 - Languages other than English
@@ -44,7 +45,7 @@ A personal web app where I paste text or upload `.txt`/`.docx` files, build a qu
 *As a driver getting ready, I paste an article I copied in Safari so I can listen later.*
 - An "Add text" screen has a large text box and an optional title field.
 - If the title is blank, the first line is used (up to 80 characters).
-- Saving adds the item to the end of the queue and starts generating audio (§4.4).
+- Saving adds the item to the end of the queue and starts generating audio automatically (§4.4). There is no separate "Prepare" step.
 - Empty or whitespace-only text is rejected with a message.
 - Text over **200,000 characters** (about 30k words, or 3+ hours of audio) is rejected with a message saying how to split it.
 
@@ -68,7 +69,7 @@ Applied automatically. The original text is kept so cleanup can be changed later
 ### 4.4 Generate audio
 - Text is split into **chunks of about 1,500 characters at sentence boundaries**, never splitting mid-sentence. If a sentence is longer than 1,500 characters, it is split at commas, then at spaces.
 - Chunks are sent to the server **one at a time, in queue order**. The item at the top of the queue is generated first.
-- Each chunk comes back as **MP3 (mono, 64 kbps)** and is stored in IndexedDB.
+- Each chunk comes back as **MP3 as Kokoro produces it (24 kHz, mono, 128 kbps)** and is stored in IndexedDB.
 - Each queue row shows its status: `Waiting`, `Preparing 4/12`, `Ready ✓ (32 min)`, or `Error – tap to retry`.
 - A failed chunk is retried 3 times with backoff, then the item is marked `Error`. Retrying resumes from the failed chunk.
 - An item can start playing once its first chunk is ready. Downloading continues in the background while the app is open.
@@ -81,12 +82,11 @@ Applied automatically. The original text is kept so cleanup can be changed later
 - When an item finishes, it is marked **Played** and its position resets. Played items move to a collapsed "Played" section.
 - Tapping an item while something else is playing asks "Play now?" so a stray tap doesn't stop playback.
 
-### 4.6 Controls (lock screen, CarPlay, steering wheel)
-These use the [Media Session API](https://developer.mozilla.org/en-US/docs/Web/API/Media_Session_API).
-- Metadata: title = item title, artist = "Talk to Me", album = "Queue (3 of 7)", artwork = app icon.
-- **Play/Pause:** works from the lock screen, AirPods and the steering wheel.
-- **Next/Previous track** (wheel buttons): next item, or back 15 seconds (see §10, decision D2).
-- In-app buttons: back 15 s, forward 30 s, previous item, next item.
+### 4.6 Controls (on the phone only)
+- **In the app:** play/pause, back 15 s, forward 30 s, previous item, next item.
+- **On the lock screen and in Control Center**, using the [Media Session API](https://developer.mozilla.org/en-US/docs/Web/API/Media_Session_API):
+  - Metadata: title = item title, artist = "Talk to Me", album = "Queue (3 of 7)", artwork = app icon.
+  - Buttons: play/pause, skip back 15 s, skip forward 30 s.
 - Playback must continue with the screen locked, including the move from one chunk or item to the next (§9, risk R1).
 
 ### 4.7 Resume
@@ -102,7 +102,7 @@ These use the [Media Session API](https://developer.mozilla.org/en-US/docs/Web/A
 - The app calls `navigator.storage.persist()` on first run so iOS doesn't evict the library.
 - Settings show the storage used, for example "412 MB, 9 items".
 - Auto-delete for played items, after 7 days by default, with a "Never" option.
-- Audio is about **29 MB per hour** at 64 kbps, so a full day (5 h) is about 145 MB.
+- Audio is about **55 MB per hour** at 128 kbps, so a full day (5 h) is about 275 MB.
 
 ### 4.10 Access
 - On first open the app asks for a passphrase, which it stores on the device. Every server request sends it as a bearer token.
@@ -145,16 +145,17 @@ These use the [Media Session API](https://developer.mozilla.org/en-US/docs/Web/A
 | `.docx` | mammoth.js | Mature; runs in the browser |
 | Web service | Node + Hono (or Express) | A thin proxy with no state |
 | TTS | [Kokoro-FastAPI](https://github.com/remsky/Kokoro-FastAPI), CPU image | OpenAI-style API; outputs MP3; maintained Docker images |
-| Hosting | Railway: 2 services, Kokoro on a private network (D1) | Already have an account; private networking; can sleep when idle |
+| Hosting | Railway: 2 services, Kokoro on a private network (decided) | Already have an account; private networking; can sleep when idle |
 
 ### API (web service)
 | Method & path | Body | Returns |
 |---|---|---|
 | `POST /api/tts` | `{ text, voice }` with text ≤ 2,000 characters | `audio/mpeg` |
 | `GET /api/voices` | — | `{ voices: string[] }` |
-| `GET /api/health` | — | `{ ok, kokoro: "up" \| "starting" \| "down" }` |
+| `GET /api/health` | — (no passphrase) | `{ ok }`. Used by Railway's healthcheck; never wakes Kokoro |
+| `GET /api/status` | — | `{ ok, kokoro: "up" \| "starting" \| "down" }`. Also wakes Kokoro |
 
-Requests without a valid passphrase get 401. The rate limit is 60 TTS requests a minute. If Kokoro is starting from a cold start, the server returns 503 with `Retry-After`, and the client waits and retries.
+Every route except `/api/health` needs the passphrase; without it the server returns 401. The rate limit is 60 TTS requests a minute. If Kokoro is starting from a cold start, the server returns 503 with `Retry-After`, and the client waits and retries.
 
 ### Data model (IndexedDB)
 ```ts
@@ -182,13 +183,13 @@ Settings { passphrase; voice; playbackRate; autoDeletePlayedDays: number | null;
 ## 7. Cost
 - **Speech:** $0 per character, since Kokoro is open-weight and self-hosted.
 - **Hosting (Railway):** the Hobby plan minimum (currently $5/month, which includes $5 of usage). Kokoro sleeps when idle, so usage should stay close to that. This is infrastructure I control, not a product subscription. **Verify in M0** by watching a week of real usage.
-- **$0 alternative:** run the Kokoro container on a home computer and reach it over Tailscale. This only works while that computer is on (decision D1).
+- **$0 alternative (not chosen):** run the Kokoro container on a home computer and reach it over Tailscale. This only works while that computer is on.
 
 ## 8. Milestones
 
 | # | Milestone | Done when |
 |---|---|---|
-| **M0** | **iPhone feasibility spike** | Kokoro is deployed. A bare page on my iPhone generates 3 MP3 chunks and 2 items, and they play **with the screen locked**, moving between chunks and items automatically, with CarPlay or Bluetooth play/pause/next working. Generation speed and idle cost have been measured. **Go/no-go for the rest.** |
+| **M0** | **iPhone feasibility test** (page at `/spike/`) | Kokoro is deployed. On my iPhone, 2 test items (5 clips) play **with the screen locked**, moving between clips and items automatically, in Safari and as a Home Screen app. Lock-screen play/pause/skip work. Generation speed and idle cost have been measured. **Go/no-go for the rest.** |
 | M1 | Input and queue | Paste, `.txt`, `.docx`; cleanup; queue with reorder, rename and delete; saved in IndexedDB |
 | M2 | Generation | Chunker, sequential generation, progress, retry, offline banner, persistent storage |
 | M3 | Player | Play / Play All, resume, speed, Media Session controls, played section |
@@ -199,17 +200,17 @@ Settings { passphrase; voice; playbackRate; autoDeletePlayedDays: number | null;
 
 | ID | Risk | Mitigation |
 |---|---|---|
-| **R1** | iOS may refuse to start the next audio file when the screen is locked, stopping auto-advance. | M0 tests this first. Fallback 1: one `<audio>` element whose `src` is swapped in the `ended` handler. Fallback 2: join all of an item's chunks into one MP3 (MP3 frames join cleanly), so transitions only happen between items. Fallback 3: build a single MP3 for the whole queue when I press Play All. |
+| **R1** | iOS may refuse to start the next audio file when the screen is locked, stopping auto-advance. | M0 tests this first, in three modes. **A (planned design):** one `<audio>` element whose `src` is swapped in the `ended` handler, one file per chunk. **B (fallback 1):** join each item's chunks into one MP3 (MP3 frames join cleanly), so files only switch between items. **C (fallback 2):** join the whole queue into one MP3 when I press Play All, so nothing switches. |
 | R2 | iOS pauses JavaScript when the app is in the background, so generation stops if I switch apps. | Show it clearly ("Keep Talk to Me open until items are Ready"). v2: server-side jobs (§11). |
 | R3 | iOS evicts stored audio. | `storage.persist()`. Home Screen web apps are exempt from Safari's 7-day storage limit. Show storage used. |
 | R4 | Kokoro on a shared CPU is too slow. | Measure in M0. Options: a bigger instance, a home machine, or GPU (more cost). |
-| R5 | Cold starts after Kokoro sleeps. | The client retries on 503. Opening the app calls `/api/health` to wake Kokoro early. |
+| R5 | Cold starts after Kokoro sleeps. | The client retries on 503. Opening the app calls `/api/status` to wake Kokoro early. |
 | R6 | Mispronounced names and abbreviations. | Accept for v1. v2: a personal pronunciation dictionary applied before sending text. |
 
-## 10. Open decisions
-- **D1 – Kokoro host.** *Recommended:* Railway, about $5/month, always reachable. *Alternative:* a home computer with Tailscale, $0, only when that computer is on.
-- **D2 – Steering-wheel "next/previous".** *Recommended:* next/previous **item**, with 15/30-second skips in the app. *Alternative:* previous = back 15 s, which helps when I miss something mid-sentence. iOS shows *either* track buttons *or* skip buttons on the lock screen, not both.
-- **D3 – Auto-generate on add, or wait for a "Prepare" tap?** *Recommended:* auto-generate.
+## 10. Decisions
+- **D1 – Kokoro host:** Railway.
+- **D2 – Car controls:** none for now. Everything is controlled on the phone (§4.6).
+- **D3 – Audio preparation:** automatic when an item is added.
 
 ## 11. v2 ideas (not committed)
 - **iOS Share Sheet Shortcut:** "Send to Talk to Me" from Safari, using *Get Article using Safari Reader*. This would capture logged-in, paywalled pages without copy-paste and needs a small server inbox.

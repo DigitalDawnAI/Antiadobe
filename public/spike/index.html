@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="TTM Test">
+  <meta name="theme-color" content="#111418">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icon-180.png">
+  <title>Talk to Me – iPhone playback test</title>
+  <style>
+    :root { color-scheme: dark; --bg:#111418; --card:#1b2026; --line:#2c333c; --text:#e9edf1; --muted:#9aa5b1; --accent:#4fb3ff; --ok:#4cd37b; --bad:#ff6b6b; }
+    * { box-sizing: border-box; }
+    body { margin:0; padding: max(16px, env(safe-area-inset-top)) 16px 40px; background:var(--bg); color:var(--text);
+           font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    h1 { font-size: 22px; margin: 4px 0 4px; }
+    h2 { font-size: 17px; margin: 0 0 10px; }
+    p.sub { color: var(--muted); margin: 0 0 16px; font-size: 15px; }
+    section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px; }
+    label { display:block; color:var(--muted); font-size:14px; margin-bottom:6px; }
+    input, select { width:100%; font-size:17px; padding:12px; border-radius:10px; border:1px solid var(--line); background:#0d1014; color:var(--text); }
+    button { font-size:17px; font-weight:600; min-height:48px; padding:0 16px; border-radius:12px; border:0; background:var(--accent); color:#04121f; }
+    button.secondary { background:#2a313a; color:var(--text); }
+    button:disabled { opacity:.45; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+    .row > * { flex:1 1 auto; }
+    .modes label { display:flex; gap:10px; align-items:flex-start; color:var(--text); font-size:16px; padding:8px 0; }
+    .modes input { width:auto; margin-top:4px; }
+    .modes small { color:var(--muted); display:block; }
+    #status, #now { font-size:15px; color:var(--muted); margin-top:8px; white-space:pre-line; }
+    #now { color:var(--text); font-weight:600; }
+    ol.steps { padding-left: 20px; margin: 0; } ol.steps li { margin-bottom: 6px; }
+    #log { font: 12px/1.4 ui-monospace, Menlo, monospace; white-space:pre-wrap; background:#0d1014; border-radius:10px; padding:10px; max-height:340px; overflow:auto; }
+    .ok { color: var(--ok); } .bad { color: var(--bad); }
+    #summary { font-size:15px; white-space:pre-line; }
+  </style>
+</head>
+<body>
+  <h1>iPhone playback test</h1>
+  <p class="sub">Milestone M0 for Talk to Me. It checks that audio keeps playing and moves to the next clip while your phone is locked.</p>
+
+  <section>
+    <h2>1. Passphrase</h2>
+    <label for="pass">The APP_PASSPHRASE set on the server</label>
+    <input id="pass" type="password" autocomplete="current-password">
+    <div class="row">
+      <button id="saveBtn">Save &amp; check server</button>
+    </div>
+    <div id="status"></div>
+  </section>
+
+  <section>
+    <h2>2. Generate test audio</h2>
+    <label for="voice">Voice</label>
+    <select id="voice"><option value="af_heart">af_heart</option></select>
+    <div class="row">
+      <button id="genBtn">Generate (2 items, 5 clips)</button>
+    </div>
+    <div id="genStatus" class="sub"></div>
+  </section>
+
+  <section>
+    <h2>3. Play with the screen locked</h2>
+    <div class="modes">
+      <label><input type="radio" name="mode" value="A" checked>
+        <span>A. One file per clip <small>5 files, 4 switches. Closest to the planned design.</small></span></label>
+      <label><input type="radio" name="mode" value="B">
+        <span>B. One file per item <small>2 files, 1 switch. Fallback 1.</small></span></label>
+      <label><input type="radio" name="mode" value="C">
+        <span>C. One file for everything <small>1 file, no switches. Fallback 2.</small></span></label>
+    </div>
+    <label for="rate">Speed</label>
+    <select id="rate">
+      <option value="1">1.0×</option><option value="1.15">1.15×</option>
+      <option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2.0×</option>
+    </select>
+    <div class="row">
+      <button id="playAllBtn" disabled>Play All</button>
+      <button id="pauseBtn" class="secondary" disabled>Pause</button>
+    </div>
+    <div class="row">
+      <button id="backBtn" class="secondary" disabled>−15 s</button>
+      <button id="fwdBtn" class="secondary" disabled>+30 s</button>
+    </div>
+    <div id="now"></div>
+    <audio id="player" playsinline preload="auto"></audio>
+  </section>
+
+  <section>
+    <h2>How to run it</h2>
+    <ol class="steps">
+      <li>Tap <b>Generate</b> and wait until all 5 clips are ready.</li>
+      <li>Choose mode <b>A</b>, tap <b>Play All</b>, then <b>lock your phone right away</b>. If you can, connect to the truck by Bluetooth or CarPlay.</li>
+      <li>Listen for about 4 minutes. Each clip announces its number, for example “Item one, part two.” Note whether you hear every part through to “end of the test.”</li>
+      <li>Unlock, check the summary below, and try the lock-screen play/pause and skip buttons.</li>
+      <li>Repeat once after adding this page to your Home Screen (Share → Add to Home Screen), because the installed app can behave differently from Safari.</li>
+      <li>Tap <b>Copy results</b> and paste them to Claude.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Results</h2>
+    <div id="summary">No test run yet.</div>
+    <div class="row">
+      <button id="copyBtn" class="secondary">Copy results</button>
+      <button id="clearBtn" class="secondary">Clear log</button>
+    </div>
+    <div class="row"><div id="log"></div></div>
+  </section>
+
+  <script type="module" src="spike.js"></script>
+</body>
+</html>
