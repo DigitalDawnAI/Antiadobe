@@ -203,8 +203,8 @@ Settings { passphrase; voice; playbackRate; autoDeletePlayedDays: number | null;
 | **R1** | iOS may refuse to start the next audio file when the screen is locked, stopping auto-advance. | M0 tests this first, in three modes. **A (planned design):** one `<audio>` element whose `src` is swapped in the `ended` handler, one file per chunk. **B (fallback 1):** join each item's chunks into one MP3 (MP3 frames join cleanly), so files only switch between items. **C (fallback 2):** join the whole queue into one MP3 when I press Play All, so nothing switches. |
 | R2 | iOS pauses JavaScript when the app is in the background, so generation stops if I switch apps. | Show it clearly ("Keep Talk to Me open until items are Ready"). v2: server-side jobs (§11). |
 | R3 | iOS evicts stored audio. | `storage.persist()`. Home Screen web apps are exempt from Safari's 7-day storage limit. Show storage used. |
-| R4 | Kokoro on a shared CPU is too slow. | Measure in M0. Options: a bigger instance, a home machine, or GPU (more cost). |
-| R5 | Cold starts after Kokoro sleeps. | The client retries on 503. Opening the app calls `/api/status` to wake Kokoro early. |
+| R4 | Kokoro on a shared CPU is too slow. | **Measured on Railway (2026-12-17):** with default settings Kokoro used one core and ran at 0.86× real time, slower than playback. With `OMP_NUM_THREADS=8` / `MKL_NUM_THREADS=8` and an 8 vCPU limit it runs at **4.6–5.7× real time** (92 s of audio in about 16–20 s). Keep these settings. |
+| R5 | Cold starts after Kokoro sleeps. | Measured: Kokoro takes about 20–50 s to start and sleeps after about 10 minutes idle (confirmed on Railway). The client retries on 503. Opening the app calls `/api/status` to wake Kokoro early. |
 | R6 | Mispronounced names and abbreviations. | Accept for v1. v2: a personal pronunciation dictionary applied before sending text. |
 
 ## 10. Decisions

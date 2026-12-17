@@ -23,3 +23,13 @@ APP_PASSPHRASE=choose-something npm start                        # http://localh
 | `KOKORO_URL` | `http://localhost:8880` | Kokoro-FastAPI base URL. On Railway: `http://kokoro.railway.internal:8880` |
 | `PORT` | `3000` | Listen port (Railway sets it) |
 | `HOST` | `0.0.0.0` | Bind address |
+
+## Deployment (Railway)
+The Railway project `talk-to-me` is separate from every other project in the workspace.
+
+| Service | Source | Settings |
+|---|---|---|
+| `kokoro` | image `ghcr.io/remsky/kokoro-fastapi-cpu:latest` | Private only (no public domain). Sleeps when idle. `HOST=::`, `PORT=8880`, `OMP_NUM_THREADS=8`, `MKL_NUM_THREADS=8`, limits 8 vCPU / 4 GB |
+| `web` | this repo, deploys on push | `APP_PASSPHRASE`, `KOKORO_URL=http://${{kokoro.RAILWAY_PRIVATE_DOMAIN}}:8880`, healthcheck `/api/health` |
+
+The thread settings matter: without them Kokoro uses one core and generates audio slower than real time.
