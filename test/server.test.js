@@ -127,7 +127,7 @@ test('status reports Kokoro up, or starting when unreachable', async () => {
 });
 
 test('serves the spike page and redirects /spike', async () => {
-  const { app } = makeApp({ fetchImpl: async () => new Response('') });
+  const { app } = makeApp({ fetchImpl: async () => new Response(''), staticDir: 'public' });
   const redirect = await app.fetch(new Request('http://x/spike'));
   assert.equal(redirect.status, 301);
   const page = await app.fetch(new Request('http://x/spike/'));
@@ -135,4 +135,6 @@ test('serves the spike page and redirects /spike', async () => {
   assert.match(await page.text(), /iPhone playback test/);
   const lib = await app.fetch(new Request('http://x/lib/mp3.js'));
   assert.equal(lib.status, 200);
+  assert.match(await lib.text(), /export function joinMp3/);
+  assert.equal(page.headers.get('cache-control'), 'no-cache');
 });

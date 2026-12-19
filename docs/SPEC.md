@@ -1,6 +1,6 @@
 # Talk to Me: v1 Spec
 
-**Status:** Decisions made; M0 test built · **Owner:** single user · **Target device:** iPhone (Safari, installed to Home Screen)
+**Status:** v1 built (M0–M4); M0 passed on iPhone · **Owner:** single user · **Target device:** iPhone (Safari, installed to Home Screen)
 
 ## 1. Problem
 

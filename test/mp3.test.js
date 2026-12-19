@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mp3Info, joinMp3, parseFrameHeader } from '../public/lib/mp3.js';
+import { mp3Info, joinMp3, parseFrameHeader } from '../src/lib/mp3.js';
 
 // MPEG-2 Layer III, 128 kbps, 24 kHz, mono: what Kokoro-FastAPI produces.
 // Frame length = floor(72 * 128000 / 24000) = 384 bytes; 576 samples = 24 ms.

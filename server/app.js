@@ -7,10 +7,10 @@ import path from 'node:path';
 export const MAX_TTS_CHARS = 2000;
 export const DEFAULT_VOICE = 'af_heart';
 const VOICE_PATTERN = /^[a-z0-9_]{1,40}$/i;
-const PUBLIC_DIR = path.relative(
-  process.cwd(),
-  fileURLToPath(new URL('../public', import.meta.url)),
-) || '.';
+const repoPath = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url));
+// serveStatic wants a path relative to the working directory.
+const relToCwd = (abs) => path.relative(process.cwd(), abs) || '.';
+const MP3_LIB = repoPath('src/lib/mp3.js');
 
 /** Constant-time string comparison (hashing first so lengths always match). */
 function safeEqual(a, b) {
@@ -42,6 +42,7 @@ function createRateLimiter(limit, windowMs, now) {
 export function createApp({
   passphrase,
   kokoroUrl,
+  staticDir = 'dist',
   kokoroTimeoutMs = 120_000,
   rateLimitPerMinute = 60,
   fetchImpl = fetch,
@@ -164,7 +165,27 @@ export function createApp({
   app.all('/api/*', (c) => c.json({ error: 'Not found.' }, 404));
 
   app.get('/spike', (c) => c.redirect('/spike/', 301));
-  app.use('/*', serveStatic({ root: PUBLIC_DIR }));
+  // The M0 test page imports the shared MP3 helper from here.
+  app.get('/lib/mp3.js', async (c) => {
+    const { readFile } = await import('node:fs/promises');
+    c.header('content-type', 'text/javascript; charset=utf-8');
+    c.header('cache-control', 'no-cache');
+    return c.body(await readFile(MP3_LIB, 'utf8'));
+  });
+  app.use(
+    '/*',
+    serveStatic({
+      root: relToCwd(repoPath(staticDir)),
+      onFound: (filePath, c) => {
+        // Vite fingerprints files in /assets, so they can be cached forever.
+        // Everything else (index.html, sw.js, manifest) must revalidate so updates arrive.
+        c.header(
+          'cache-control',
+          filePath.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
+        );
+      },
+    }),
+  );
 
   return app;
 }
