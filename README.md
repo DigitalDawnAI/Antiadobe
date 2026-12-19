@@ -16,7 +16,7 @@ A personal web app that reads text aloud for listening while driving. You paste 
 ## Run locally
 ```sh
 npm install
-docker run -p 8880:8880 ghcr.io/remsky/kokoro-fastapi-cpu:latest   # in another terminal
+docker run -p 8880:8880 ghcr.io/remsky/kokoro-fastapi-cpu:v0.10.0   # in another terminal
 npm run build
 APP_PASSPHRASE=choose-something npm start                        # http://localhost:3000
 ```
@@ -36,7 +36,7 @@ The Railway project `talk-to-me` is separate from every other project in the wor
 
 | Service | Source | Settings |
 |---|---|---|
-| `kokoro` | image `ghcr.io/remsky/kokoro-fastapi-cpu:latest` | Private only (no public domain). Sleeps when idle. `HOST=::`, `PORT=8880`, `OMP_NUM_THREADS=8`, `MKL_NUM_THREADS=8`, limits 8 vCPU / 4 GB |
+| `kokoro` | image `ghcr.io/remsky/kokoro-fastapi-cpu:v0.10.0` (pinned; same build as `latest` on 2026-12-19) | Private only (no public domain). Sleeps when idle. `HOST=::`, `PORT=8880`, `OMP_NUM_THREADS=8`, `MKL_NUM_THREADS=8`, limits 8 vCPU / 4 GB |
 | `web` | this repo, deploys on push | `APP_PASSPHRASE`, `KOKORO_URL=http://${{kokoro.RAILWAY_PRIVATE_DOMAIN}}:8880`, healthcheck `/api/health` |
 
 The thread settings matter: without them Kokoro uses one core and generates audio slower than real time.
